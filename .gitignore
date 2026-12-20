@@ -1,0 +1,8 @@
+# Desktop metadata
+.DS_Store
+Thumbs.db
+
+# Local Markdown editing
+*.swp
+*.swo
+*~

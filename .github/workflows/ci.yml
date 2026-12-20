@@ -1,0 +1,42 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  verify:
+    name: Validate Markdown and local links
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Validate Markdown and local links
+        shell: bash
+        run: |
+          python - <<'PY'
+          from pathlib import Path
+          import re
+          from urllib.parse import unquote, urlsplit
+          readme = Path("README.md").read_text()
+          assert re.search(r"^# .+", readme, re.M)
+          for target in re.findall(r"\]\(([^)]+)\)", readme):
+              link = urlsplit(target.split()[0])
+              if not link.scheme and not link.netloc and link.path:
+                  assert Path(unquote(link.path)).exists(), target
+          assert Path("LICENSE").stat().st_size
+          PY
